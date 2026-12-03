@@ -1,104 +1,43 @@
-# Real-Time Air Quality Monitoring & Machine Learning Pipeline
+﻿# Air Quality Analytics
 
-An industry-level, end-to-end air quality monitoring platform and machine learning predictive analytics system built for college minor projects and environmental data analysis.
+A Dash workspace for exploring air-quality observations, mapping locations, comparing machine learning models, and experimenting with AQI estimates. The repository also includes the OpenAQ ingestion pipeline and DuckDB schema.
 
-It automatically ingests live and historical sensor data, processes it through an ETL pipeline into an embedded analytical database (**DuckDB**), trains **Machine Learning models** (Random Forest, Gradient Boosting, Linear Regression) to predict AQI and air severity categories, and visualizes everything on an interactive dashboard.
+## Run the dashboard
 
----
+Install dependencies and start the dashboard from the repository root.
 
-## 🌟 Key Features
-
-- **End-to-End ETL Data Pipeline:** Ingestion, validation, quality scoring, and multi-schema loading (Raw, Staging, Presentation).
-- **Embedded Columnar Database (DuckDB):** Ultra-fast analytical aggregations without external database server overhead.
-- **Machine Learning & Predictive Engine:**
-  - **Regression:** Predict continuous Air Quality Index (AQI), $PM_{2.5}$, or $PM_{10}$ with $R^2 > 0.99$.
-  - **Classification:** Predict AQI severity categories (*Good, Satisfactory, Moderate, Poor, Very Poor, Severe*).
-  - **Algorithms Supported:** Random Forest, Gradient Boosting, Linear/Ridge Regression, Decision Trees.
-  - **Custom Dataset Support:** Train models directly by uploading **any CSV dataset** via web interface or CLI.
-  - **Model Persistence:** Automated serialization and loading of trained models (`models/aqi_model.joblib`).
-- **Interactive Visual Analytics Dashboard (Dash & Plotly):**
-  - **Map View:** Interactive OpenStreetMap showing station readings.
-  - **Trend Analysis:** Time-series trends and box-plot distributions.
-  - **Machine Learning & Visuals Tab:**
-    - Actual vs. Predicted scatter plot with 45° ideal fit line.
-    - Feature Importance ranking chart.
-    - Prediction error / residual distribution histogram.
-    - Inter-pollutant correlation heatmap.
-    - Real-Time "What-If" AQI Predictor with interactive gauge meter and health advisories.
-  - **Data Export:** Export data to CSV, JSON, Excel, and Parquet.
-
----
-
-## 🛠 Tech Stack
-
-- **Core:** Python 3.10+
-- **Data Engineering:** DuckDB, Pandas, NumPy, Polars
-- **Machine Learning:** scikit-learn, joblib
-- **Web Dashboard:** Dash, Plotly, HTML5, CSS3
-- **Data Validation & Settings:** Pydantic
-
----
-
-## 🚀 Quick Start (Running the Project)
-
-### Option 1: 1-Click Launch on Windows
-Double-click `run.bat` or run in terminal:
-```cmd
-.\run.bat
+```shell
+python -m pip install -r requirements.txt
+python wsgi.py
 ```
 
-### Option 2: Running via Python
-1. **Activate virtual environment:**
-   ```bash
-   .\venv\Scripts\activate
-   ```
+Open http://localhost:8050. On Windows, `run.bat` can launch the dashboard using the project's virtual environment. The dashboard opens with the bundled synthetic dataset and needs no API key or database. The launcher's notebook option requires Jupyter.
 
-2. **Initialize Database & Seed Sample Data:**
-   ```bash
-   python scripts/generate_sample_dataset.py
-   ```
+## Explore the workspace
 
-3. **Launch the Dashboard:**
-   ```bash
-   python app/main.py dashboard
-   ```
-   Open your browser at: **`http://localhost:8050`**
+- **Overview** shows average AQI, the observation period, daily trends, and a city comparison.
+- **Live air quality** shows current CAMS model estimates, an hourly history and forecast, comparisons between cities, and CSV export.
+- **Station map** shows locations in the active dataset, with city and metric filters.
+- **Model lab** compares Linear Regression, PCA + Linear Regression, and Random Forest on a held-out test split. Upload a CSV or ZIP to use your own data, or choose **Use sample dataset** to reset the workspace.
+- **AQI simulator** estimates AQI for the values you enter using the active PCA model.
+- **Resources** provides the sample dataset and analysis notebook.
 
----
+## Upload format
 
-## 🤖 Training the ML Model via CLI
+CSV and ZIP uploads support up to 2 MB, 10,000 rows, and 64 columns. The CSV inside a ZIP also needs to be 2 MB or smaller. Start from the sample CSV to see the expected column names and units.
 
-You can train the model on any dataset directly from the terminal:
+- Required fields include `aqi` with at least 10 usable values from 0 to 500 and at least one varying numeric field from `pm25`, `pm10`, `no2`, `so2`, `co`, `o3`, `temperature`, `humidity`, or `wind_speed`.
+- Optional fields include `timestamp` or `date` for trends, `city` for comparisons, and `location`, `latitude`, and `longitude` for mapping. The map can use approximate centers for recognized Indian cities.
+- The active dataset is scoped to the browser tab and resets when that page reloads.
 
-```bash
-# Train Random Forest to predict AQI
-python scripts/train_model.py --dataset data/sample_air_quality_dataset.csv --target aqi --algorithm random_forest
+## Live data sources
 
-# Train to classify AQI Category
-python scripts/train_model.py --dataset data/sample_air_quality_dataset.csv --target aqi_category --algorithm random_forest
-```
+- **[Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)** serves CAMS model estimates for seven Indian cities. The dashboard uses the US AQI scale for this feed, shows all times in IST, and separates historical estimates from forecast hours. The public endpoint is available for [non-commercial use](https://open-meteo.com/en/terms).
+- **[OpenAQ](https://docs.openaq.org/resources/latest)** supplies observed pollutant concentrations when `OPENAQ_API_KEY` is set in the server environment or local `.env`. The dashboard selects the most recently reporting eligible station returned within 25 km and displays measurement timestamps and source attribution.
+- The dashboard checks both feeds every 10 minutes while the live page is open, shares a short-lived server cache across sessions, and labels cached results during temporary feed outages.
 
----
+## Deployment
 
-## 🔮 Making Live Predictions via CLI
+The existing [Render blueprint](render.yaml) and [Procfile](Procfile) run the dashboard with Gunicorn using `wsgi:server`.
 
-Predict AQI and view health advisories for custom pollutant values:
-
-```bash
-python scripts/predict.py --pm25 75.0 --pm10 140.0 --no2 50.0 --so2 18.0 --co 1.2 --o3 35.0
-```
-
-## 🌐 Cloud Deployment (Render)
-
-The project is fully pre-configured for free cloud deployment on **Render**:
-- Complete step-by-step instructions: **[`docs/RENDER_DEPLOYMENT_GUIDE.md`](docs/RENDER_DEPLOYMENT_GUIDE.md)**
-- Automatic configuration blueprint: **[`render.yaml`](render.yaml)**
-
----
-
-## 📚 College Project Documentation & Viva Voce Guide
-
-Complete report covering system architecture, mathematical formulations, experimental results, and **15+ Viva Voce questions & model answers** is available in:
-- **[`docs/COLLEGE_PROJECT_REPORT.md`](docs/COLLEGE_PROJECT_REPORT.md)**
-- **[`docs/PROJECT_STRUCTURE_GUIDE.md`](docs/PROJECT_STRUCTURE_GUIDE.md)**
-
+See the [project structure guide](docs/PROJECT_STRUCTURE_GUIDE.md) for the ingestion and database components.

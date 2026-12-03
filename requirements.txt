@@ -1,5 +1,5 @@
 # Core Dashboard & Server
-dash>=2.14.2
+dash>=4.3,<5
 gunicorn>=21.2.0
 
 # Data Science & Machine Learning

@@ -2,7 +2,6 @@ import plotly.graph_objects as go
 import plotly.express as px
 from typing import List, Dict, Any, Optional
 import pandas as pd
-from app.config.logging_config import logger
 
 
 def create_empty_figure(

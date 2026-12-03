@@ -6,30 +6,27 @@ It can run the dashboard, API server, or pipeline orchestrator based on command-
 """
 
 import argparse
+import logging
 import sys
 from pathlib import Path
 
 # Add project root to Python search path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.config.settings import settings
-from app.config.logging_config import logger
-from app.pipeline.orchestrator import PipelineOrchestrator
+logger = logging.getLogger(__name__)
 
 
-def run_dashboard():
+def run_dashboard(debug=False):
     """Run the dashboard application."""
-    logger.info("Starting dashboard application")
-    from app.dashboard.app import app as dash_app
-    dash_app.run(
-        host=settings.HOST,
-        port=settings.PORT,
-        debug=settings.DEBUG
-    )
+    from wsgi import run_dashboard as start_server
+
+    start_server(debug=debug)
 
 
 def run_pipeline():
     """Run the data pipeline."""
+    from app.pipeline.orchestrator import PipelineOrchestrator
+
     logger.info("Starting data pipeline")
     
     orchestrator = PipelineOrchestrator()
@@ -46,6 +43,8 @@ def run_pipeline():
 
 def run_location_sync():
     """Sync locations from OpenAQ."""
+    from app.pipeline.orchestrator import PipelineOrchestrator
+
     logger.info("Starting location sync")
     
     orchestrator = PipelineOrchestrator()
@@ -57,6 +56,8 @@ def run_location_sync():
 
 def run_measurement_collection(location_ids: list = None):
     """Collect measurements for specified locations."""
+    from app.pipeline.orchestrator import PipelineOrchestrator
+
     logger.info("Starting measurement collection")
     
     orchestrator = PipelineOrchestrator()
@@ -129,15 +130,14 @@ Examples:
     
     args = parser.parse_args()
     
-    # Override debug setting if specified
-    if args.debug:
-        settings.DEBUG = True
-        logger.info("Debug mode enabled")
-    
     # Execute command
     try:
+        if args.debug and args.command != "dashboard":
+            from app.config.settings import settings
+
+            settings.DEBUG = True
         if args.command == "dashboard":
-            run_dashboard()
+            run_dashboard(debug=args.debug)
         elif args.command == "train-model":
             run_model_training()
         elif args.command == "generate-data":
